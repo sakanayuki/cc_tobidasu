@@ -82,13 +82,14 @@ export async function bookScreen(storyId: string): Promise<Screen> {
   const sentenceEls = () => [...textEl.querySelectorAll<HTMLElement>(".sentence")];
 
   // Phrases (文節) are kept whole on a line, with two half-width spaces between them, so a line only breaks between
-  // phrases and never inside a word. A phrase also ends after a comma.
+  // phrases and never inside a word. A line may also break after a comma, with no extra space there.
+  const phraseHtml = (ph: string) =>
+    `<span class="phrase">${ph.split(NAME).map(escape).join(`<span class="hero-name-inline">${escape(character.name)}</span>`)}</span>`;
   const phrases = (sentence: string) =>
     sentence
-      .replace(/、(?=\S)/g, "、 ")
       .split(/\s+/)
       .filter(Boolean)
-      .map((ph) => `<span class="phrase">${ph.split(NAME).map(escape).join(`<span class="hero-name-inline">${escape(character.name)}</span>`)}</span>`)
+      .map((chunk) => chunk.split(/(?<=、)/).map(phraseHtml).join("\u200b"))
       .join("  ");
 
   const renderText = () => {
