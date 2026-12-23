@@ -1,4 +1,5 @@
 import { app, escape, html, snackbar, type Screen } from "../app";
+import { FlatBook } from "../book/flat";
 import { PopupBook } from "../book/scene";
 import { icon } from "../icons";
 import { blobToCanvas } from "../paint/cutout";
@@ -52,7 +53,14 @@ export async function bookScreen(storyId: string): Promise<Screen> {
   const play = el.querySelector<HTMLElement>(".play")!;
 
   const boardColor = getComputedStyle(document.documentElement).getPropertyValue("--md-sys-color-primary").trim() || "#eb6101";
-  const book = new PopupBook(stage, boardColor);
+  let book: PopupBook | FlatBook;
+  try {
+    book = new PopupBook(stage, boardColor);
+  } catch (error) {
+    console.warn("3D is not available here; showing a flat picture instead.", error);
+    stage.innerHTML = "";
+    book = new FlatBook(stage);
+  }
 
   // Voices
   const voiceGroup = el.querySelector(".voice-group")!;
