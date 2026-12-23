@@ -198,6 +198,7 @@ md-icon svg { display: block; }
 .text-card .hero-name-inline { color: var(--md-sys-color-primary); font-weight: 800; }
 .status { font-size: 13px; color: var(--md-sys-color-on-surface-variant); margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .status md-linear-progress { width: 100%; }
+.status[hidden] { display: none; }
 .play {
   flex: none;
   --md-filled-icon-button-container-width: 68px;

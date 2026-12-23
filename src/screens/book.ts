@@ -109,8 +109,9 @@ export async function bookScreen(storyId: string): Promise<Screen> {
 
   readAloud.onLoadState = (s) => {
     if (s.state === "loading") {
+      const fraction = Math.min(s.fraction, 1);
       statusEl.hidden = false;
-      statusEl.innerHTML = `<span>よみあげの じゅんびちゅう… ${Math.round(s.fraction * 100)}%</span><md-linear-progress value="${s.fraction}"></md-linear-progress>`;
+      statusEl.innerHTML = `<span>よみあげの じゅんびちゅう… ${Math.round(fraction * 100)}%</span><md-linear-progress value="${fraction}"></md-linear-progress>`;
     } else if (s.state === "error") {
       statusEl.hidden = false;
       statusEl.textContent = "よみあげの じゅんびが できませんでした。";
