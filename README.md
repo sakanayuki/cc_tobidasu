@@ -3,7 +3,7 @@
 自分で描いたキャラクターが主人公になる、飛び出す絵本の PWA です。要件は [docs/requirements.md](docs/requirements.md) にあります。
 
 - 童話: 桃太郎・花咲かじいさん（各10ページ）
-- 立体表示: Three.js（90度に開く飛び出す絵本。めくると約1秒で紙が立ち上がる）
+- 立体表示: Three.js（左右に開く飛び出す絵本。各ページの奥に背景の壁、手前に人物が立つ。めくると約1秒で紙が立ち上がる）
 - 読み上げ: [chibi-tts](https://github.com/simulacra-inc/chibi-tts) を [chibi-runtime](https://github.com/simulacra-inc/chibi-runtime) でブラウザ内実行（声: やまと / みお）
 - UI: Material Web + Material 3 Expressive 風のスタイル（基調色は朱色）
 - 保存: 描いたキャラと名前は IndexedDB に最新1件だけ
@@ -32,7 +32,7 @@ npm run dev
 今は仮の絵（コードで描いた絵、「かりのえ」と表示）で動いています。本番の絵は次の手順で差し替えられます。
 
 - 登場人物・小物: 透明背景の PNG を `public/art/<id>.png` に置く（白フチの切り抜きは自動）
-- 背景: 4:3 の PNG を `public/art/bg-<背景名>.png` に置く
+- 背景: 横2:1 の PNG を `public/art/bg-<背景名>.png` に置く（左半分が左ページ、右半分が右ページの壁になる。2:1より縦長なら下寄りで切り取る）
 - 置いた id を `src/art/manifest.ts` の `realArt` に追加する
 
 id の一覧は `src/art/placeholder.ts` の `LABELS`、背景名は `src/stories/types.ts` の `Background` にあります。

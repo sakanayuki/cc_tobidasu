@@ -31,13 +31,14 @@ export async function bookScreen(storyId: string): Promise<Screen> {
         <h1>${story.title}</h1>
         <div class="group voice-group" role="group" aria-label="こえ"></div>
       </div>
+      <div class="reading-row">
+        <div class="text-card" aria-live="polite"><div class="text"></div><div class="status" hidden></div></div>
+        <md-filled-icon-button class="play" aria-label="よみあげる"><md-icon>${icon("play")}</md-icon></md-filled-icon-button>
+      </div>
       <div class="stage"></div>
-      <div class="text-card" aria-live="polite"><div class="text"></div><div class="status" hidden></div></div>
       <div class="controls">
         <md-filled-tonal-icon-button class="nav prev" aria-label="まえへ"><md-icon>${icon("back")}</md-icon></md-filled-tonal-icon-button>
         <span class="page-count"></span>
-        <md-filled-icon-button class="play" aria-label="よみあげる"><md-icon>${icon("play")}</md-icon></md-filled-icon-button>
-        <span class="page-count spacer" aria-hidden="true"></span>
         <md-filled-tonal-icon-button class="nav next" aria-label="つぎへ"><md-icon>${icon("next")}</md-icon></md-filled-tonal-icon-button>
       </div>
     </section>`);
@@ -49,7 +50,6 @@ export async function bookScreen(storyId: string): Promise<Screen> {
   const prev = el.querySelector<HTMLElement & { disabled: boolean }>(".prev")!;
   const next = el.querySelector<HTMLElement & { disabled: boolean }>(".next")!;
   const play = el.querySelector<HTMLElement>(".play")!;
-  el.querySelector<HTMLElement>(".spacer")!.style.visibility = "hidden";
 
   const boardColor = getComputedStyle(document.documentElement).getPropertyValue("--md-sys-color-primary").trim() || "#eb6101";
   const book = new PopupBook(stage, boardColor);
@@ -138,9 +138,10 @@ export async function bookScreen(storyId: string): Promise<Screen> {
       return;
     }
     stopReading();
+    const direction = to > index ? 1 : -1;
     index = to;
     renderText();
-    void book.show(story.pages[index], hero);
+    void book.show(story.pages[index], hero, direction);
   };
   prev.addEventListener("click", () => go(index - 1));
   next.addEventListener("click", () => go(index + 1));

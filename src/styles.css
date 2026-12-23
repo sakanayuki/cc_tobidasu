@@ -178,15 +178,18 @@ md-icon svg { display: block; }
 
 /* Reading the book */
 .book { background: linear-gradient(var(--md-sys-color-surface-container-low), var(--md-sys-color-surface)); }
-.stage { flex: 1; position: relative; min-height: 0; touch-action: pan-y; }
+.stage { flex: 0 1 auto; width: 100%; aspect-ratio: 1 / 0.92; max-height: 62dvh; position: relative; min-height: 0; touch-action: pan-y; }
+.book .reading-row { flex: 1; align-items: flex-end; }
 .stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
 .voice-group .seg { min-width: 0; height: 36px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 700; }
+/* As in the sketch: the text with the play button beside it above the book, and the arrows below it. */
+.reading-row { display: flex; align-items: flex-start; gap: 12px; padding: 4px 16px 0; }
 .text-card {
-  margin: -36px 16px 0; position: relative; z-index: 2;
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 94%, transparent);
+  flex: 1; min-width: 0;
+  background: var(--md-sys-color-surface-container-lowest);
   border-radius: 8px var(--shape-xl) var(--shape-xl) var(--shape-xl);
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--md-sys-color-shadow) 12%, transparent);
-  padding: 16px 18px; min-height: 132px; max-height: 34dvh; overflow-y: auto;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--md-sys-color-shadow) 10%, transparent);
+  padding: 14px 16px; min-height: 120px; max-height: 32dvh; overflow-y: auto;
   font-size: clamp(17px, 4.6vw, 21px); line-height: 1.85; letter-spacing: 0.04em;
 }
 .text-card .sentence { border-radius: 10px; padding: 2px 2px; transition: background-color 250ms, color 250ms; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
@@ -194,18 +197,20 @@ md-icon svg { display: block; }
 .text-card .hero-name-inline { color: var(--md-sys-color-primary); font-weight: 800; }
 .status { font-size: 13px; color: var(--md-sys-color-on-surface-variant); margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .status md-linear-progress { width: 100%; }
-.controls { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px calc(14px + var(--safe-bottom)); gap: 12px; }
-.controls .page-count { font-size: 14px; color: var(--md-sys-color-on-surface-variant); min-width: 48px; text-align: center; }
 .play {
-  --md-filled-icon-button-container-width: 80px;
-  --md-filled-icon-button-container-height: 64px;
+  flex: none;
+  --md-filled-icon-button-container-width: 68px;
+  --md-filled-icon-button-container-height: 68px;
   --md-filled-icon-button-icon-size: 34px;
-  --md-filled-icon-button-container-shape: 24px;
+  --md-filled-icon-button-container-shape: 22px;
 }
-.play[selected], .play.on { --md-filled-icon-button-container-shape: var(--shape-full); }
+.play.on { --md-filled-icon-button-container-shape: var(--shape-full); }
+.controls { display: flex; align-items: center; justify-content: space-between; padding: 8px 24px calc(16px + var(--safe-bottom)); gap: 12px; }
+.controls .page-count { font-size: 15px; font-weight: 700; color: var(--md-sys-color-on-surface-variant); }
 .nav {
-  --md-filled-tonal-icon-button-container-width: 64px;
-  --md-filled-tonal-icon-button-container-height: 56px;
+  --md-filled-tonal-icon-button-container-width: 88px;
+  --md-filled-tonal-icon-button-container-height: 60px;
+  --md-filled-tonal-icon-button-icon-size: 32px;
 }
 .end {
   position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
