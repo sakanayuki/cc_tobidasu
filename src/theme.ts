@@ -23,4 +23,6 @@ export function applyTheme(target: HTMLElement = document.documentElement) {
     const color = (MaterialDynamicColors as unknown as Record<string, { getArgb(s: SchemeFidelity): number }>)[role];
     target.style.setProperty(`--md-sys-color-${kebab(role)}`, hexFromArgb(color.getArgb(scheme)));
   }
+  // The main buttons in 朱色 itself, as agreed. White on it is legible at the large bold sizes the app uses.
+  target.style.setProperty("--md-sys-color-primary", SEED);
 }

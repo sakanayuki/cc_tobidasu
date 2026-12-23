@@ -102,11 +102,12 @@ md-icon svg { display: block; }
 .story-card canvas { display: block; width: 100%; height: 180px; object-fit: cover; }
 .story-card .label {
   position: absolute; left: 16px; bottom: 16px; right: 16px;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
 }
 .story-card .name {
+  white-space: nowrap;
   background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
-  font-size: 24px; font-weight: 800; padding: 10px 22px; border-radius: var(--shape-full);
+  font-size: clamp(19px, 5.6vw, 24px); font-weight: 800; padding: 10px 20px; border-radius: var(--shape-full);
 }
 .story-card .role {
   background: color-mix(in srgb, var(--md-sys-color-surface) 88%, transparent); color: var(--md-sys-color-on-surface);

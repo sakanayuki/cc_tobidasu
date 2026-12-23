@@ -25,6 +25,8 @@ export class Painter {
     this.canvas = document.createElement("canvas");
     this.canvas.width = this.canvas.height = size;
     this.canvas.className = "paint-canvas";
+    this.canvas.setAttribute("role", "img");
+    this.canvas.setAttribute("aria-label", "おえかき");
     this.ctx = this.canvas.getContext("2d", { willReadFrequently: true })!;
     this.ctx.lineCap = "round";
     this.ctx.lineJoin = "round";
