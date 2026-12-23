@@ -32,16 +32,15 @@ export async function bookScreen(storyId: string): Promise<Screen> {
         <h1>${story.title}</h1>
         <div class="group voice-group" role="group" aria-label="こえ"></div>
       </div>
-      <div class="reading-row">
-        <div class="text-card" aria-live="polite"><div class="text"></div><div class="status" hidden></div></div>
+      <div class="stage">
         <md-filled-icon-button class="play" aria-label="よみあげる"><md-icon>${icon("play")}</md-icon></md-filled-icon-button>
       </div>
-      <div class="stage"></div>
       <div class="controls">
         <md-filled-tonal-icon-button class="nav prev" aria-label="まえへ"><md-icon>${icon("back")}</md-icon></md-filled-tonal-icon-button>
         <span class="page-count"></span>
         <md-filled-tonal-icon-button class="nav next" aria-label="つぎへ"><md-icon>${icon("next")}</md-icon></md-filled-tonal-icon-button>
       </div>
+      <div class="text-card" aria-live="polite"><div class="text"></div><div class="status" hidden></div></div>
     </section>`);
 
   const stage = el.querySelector<HTMLElement>(".stage")!;
@@ -58,7 +57,7 @@ export async function bookScreen(storyId: string): Promise<Screen> {
     book = new PopupBook(stage, boardColor);
   } catch (error) {
     console.warn("3D is not available here; showing a flat picture instead.", error);
-    stage.innerHTML = "";
+    stage.querySelector("canvas")?.remove();
     book = new FlatBook(stage);
   }
 

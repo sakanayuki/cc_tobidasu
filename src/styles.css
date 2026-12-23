@@ -179,18 +179,18 @@ md-icon svg { display: block; }
 
 /* Reading the book */
 .book { background: linear-gradient(var(--md-sys-color-surface-container-low), var(--md-sys-color-surface)); }
-.stage { flex: 0 1 auto; width: 100%; aspect-ratio: 1 / 0.92; max-height: 62dvh; position: relative; min-height: 0; touch-action: pan-y; }
-.book .reading-row { flex: 1; align-items: flex-end; }
+.stage { flex: none; width: 100%; height: max(300px, 50dvh); position: relative; touch-action: pan-y; overflow: hidden; }
+.stage .play { position: absolute; top: 4px; right: 12px; z-index: 3; }
 .stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
 .voice-group .seg { min-width: 0; height: 36px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 700; }
-/* As in the sketch: the text with the play button beside it above the book, and the arrows below it. */
-.reading-row { display: flex; align-items: flex-start; gap: 12px; padding: 4px 16px 0; }
+/* As in the sketch: the book across the top half (its outer edges may run off the screen), the play button at its
+   top right, the arrows just under it, and the story's text last, so the eye goes to the book first. */
 .text-card {
-  flex: 1; min-width: 0;
+  flex: 1; min-height: 0; margin: 0 16px calc(16px + var(--safe-bottom));
   background: var(--md-sys-color-surface-container-lowest);
-  border-radius: 8px var(--shape-xl) var(--shape-xl) var(--shape-xl);
+  border-radius: var(--shape-xl) var(--shape-xl) var(--shape-xl) 8px;
   box-shadow: 0 4px 16px color-mix(in srgb, var(--md-sys-color-shadow) 10%, transparent);
-  padding: 14px 16px; min-height: 120px; max-height: 32dvh; overflow-y: auto;
+  padding: 14px 18px; overflow-y: auto;
   font-size: clamp(17px, 4.6vw, 21px); line-height: 1.85; letter-spacing: 0.04em;
 }
 .text-card .sentence { border-radius: 10px; padding: 2px 2px; transition: background-color 250ms, color 250ms; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
@@ -200,14 +200,13 @@ md-icon svg { display: block; }
 .status md-linear-progress { width: 100%; }
 .status[hidden] { display: none; }
 .play {
-  flex: none;
   --md-filled-icon-button-container-width: 68px;
   --md-filled-icon-button-container-height: 68px;
   --md-filled-icon-button-icon-size: 34px;
   --md-filled-icon-button-container-shape: 22px;
 }
 .play.on { --md-filled-icon-button-container-shape: var(--shape-full); }
-.controls { display: flex; align-items: center; justify-content: space-between; padding: 8px 24px calc(16px + var(--safe-bottom)); gap: 12px; }
+.controls { display: flex; align-items: center; justify-content: space-between; padding: 4px 20px 12px; gap: 12px; }
 .controls .page-count { font-size: 15px; font-weight: 700; color: var(--md-sys-color-on-surface-variant); }
 .nav {
   --md-filled-tonal-icon-button-container-width: 88px;

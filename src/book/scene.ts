@@ -171,7 +171,7 @@ export class PopupBook {
     this.resize();
   }
 
-  /** Fits the whole spread, walls included, in view whatever the shape of the screen. */
+  /** Fits the spread in view, top to bottom; its outer edges may be cut off at the sides. */
   private resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     if (!w || !h) return;
@@ -181,8 +181,9 @@ export class PopupBook {
     const dir = new THREE.Vector3(0, 0.7, 1).normalize();
     const vfov = THREE.MathUtils.degToRad(this.camera.fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);
-    const byWidth = (PAGE_W + 0.35) / Math.tan(hfov / 2);
-    const byHeight = (WALL_H * 0.5 + PAGE_D * 0.45 + 0.4) / Math.tan(vfov / 2);
+    // The outer edges of the pages may run off the sides, so the book can be shown larger.
+    const byWidth = (PAGE_W * 0.8) / Math.tan(hfov / 2);
+    const byHeight = (WALL_H * 0.5 + PAGE_D * 0.45 + 0.15) / Math.tan(vfov / 2);
     const distance = Math.max(byWidth, byHeight) + PAGE_D * 0.4;
     this.camera.position.copy(target).addScaledVector(dir, distance);
     this.camera.lookAt(target);
