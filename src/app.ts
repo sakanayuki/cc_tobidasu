@@ -37,7 +37,17 @@ class App {
   private async show() {
     const token = ++this.token;
     const route = this.stack[this.stack.length - 1];
-    const next = await this.render(route);
+    let next: Screen;
+    try {
+      next = await this.render(route);
+    } catch (error) {
+      // Stay where we are and say so, rather than leaving a tap with no answer.
+      console.error(error);
+      if (token === this.token && this.current) {
+        snackbar(this.current.el, `ひらけませんでした（${String((error as Error)?.message ?? error).slice(0, 80)}）`, 6000);
+      }
+      return;
+    }
     if (token !== this.token) {
       next.dispose?.();
       return;
