@@ -1,40 +1,25 @@
-// The pop-up book in 3D, opened left and right like an ordinary picture book. The spine runs from the back to the
-// front down the middle of the screen. On each page a background wall stands up along the far edge, and paper pieces
-// (people, animals, things) stand on the pages in front of it, hinged at their base.
-//
-// Turning a page: everything folds flat, the right page sweeps over to the left (or back, for the page before), the
-// pictures change, and the new spread rises again over about a second, the walls and back rows first.
+// The pop-up book in 3D, opened left and right like an ordinary picture book: the spine runs from the back to the
+// front down the middle of the screen. The paper mechanics are in popup.ts: every standing piece is moved by the
+// spine alone. Turning a page swings one leaf across, so the spread being left closes, its pieces folding flat
+// between the pages, while the next spread opens and its pieces rise, both at the pace of the leaf.
 import * as THREE from "three";
 import { backgroundArt, pieceArt } from "../art";
 import { floorColor } from "../art/placeholder";
-import type { Page, Piece } from "../stories/types";
+import type { Page } from "../stories/types";
+import { PAGE_D, PAGE_W, Spread, WALL_H, WALL_W, WALL_Z, flat, type Pages, type PieceSpec } from "./popup";
 
-const PAGE_W = 4.5; // one page, from the spine to its outer edge
-const PAGE_D = 4.5; // from the far edge (where the wall stands) to the near edge
-const WALL_H = 4.5;
-const TILT = THREE.MathUtils.degToRad(6); // the pages rise a little toward their outer edges
-const RISE_MS = 1000;
-const FOLD_MS = 320;
-const TURN_MS = 480;
+const OPEN_MS = 1300;
+const TURN_MS = 1500;
 
 /** Story pieces are placed on a floor 8 wide (x -4..4) and 6 deep (z 0 at the wall .. 6 at the front). */
-const X_SCALE = (PAGE_W * 2 - 0.8) / 8;
-const Z_SCALE = (PAGE_D - 0.5) / 6;
-const H_SCALE = 0.8;
+const X_SCALE = (PAGE_W * 2 - 1.4) / 8;
+const Z_BASE = WALL_Z + 0.35;
+const Z_SCALE = (PAGE_D - Z_BASE - 0.35) / 6;
+const H_SCALE = 0.78;
 
-const easeOutBack = (t: number) => {
-  const c1 = 1.4, c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-};
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-const easeInCubic = (t: number) => t * t * t;
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
-
-interface Standing {
-  pivot: THREE.Group;
-  delay: number; // 0..1: when in the rise it starts
-  closed: number; // angle about x when folded flat
-}
 
 function mirrored(canvas: HTMLCanvasElement): HTMLCanvasElement {
   const out = document.createElement("canvas");
@@ -63,17 +48,15 @@ function maskOf(canvas: HTMLCanvasElement): HTMLCanvasElement {
   return out;
 }
 
-/** One half of a background, cut to the walls' shape (2:1 for both walls together), keeping the lower part. */
-function wallHalf(bg: HTMLCanvasElement, side: "left" | "right"): HTMLCanvasElement {
-  const want = (PAGE_W * 2) / WALL_H;
+/** The background cut to the wall's shape (about 2.3:1 for both halves together), keeping its lower part. */
+function wallCanvas(bg: HTMLCanvasElement): HTMLCanvasElement {
+  const want = WALL_W / WALL_H;
   let sw = bg.width, sh = Math.round(bg.width / want);
   if (sh > bg.height) { sh = bg.height; sw = Math.round(sh * want); }
-  const sx = (bg.width - sw) / 2;
-  const sy = Math.round((bg.height - sh) * 0.6);
   const out = document.createElement("canvas");
-  out.width = Math.round(sw / 2);
+  out.width = sw;
   out.height = sh;
-  out.getContext("2d")!.drawImage(bg, sx + (side === "right" ? sw / 2 : 0), sy, sw / 2, sh, 0, 0, out.width, out.height);
+  out.getContext("2d")!.drawImage(bg, (bg.width - sw) / 2, Math.round((bg.height - sh) * 0.6), sw, sh, 0, 0, sw, sh);
   return out;
 }
 
@@ -98,21 +81,26 @@ function paperCanvas(color: string): HTMLCanvasElement {
   return c;
 }
 
+interface Shown { spread: Spread; paper: THREE.Texture }
+
+const leftAt = (a: number) => new THREE.Vector3(-Math.cos(a), Math.sin(a), 0);
+const rightAt = (a: number) => new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
+/** The turning leaf's outward direction at angle ψ: 0 lying on the right, π on the left. */
+const leafAt = (psi: number) => new THREE.Vector3(Math.cos(psi), Math.sin(psi), 0);
+
 export class PopupBook {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-  private pages: { group: THREE.Group; floor: THREE.MeshLambertMaterial }[] = [];
-  private turning: THREE.Group;
-  private piecesRoot = new THREE.Group();
-  private standing: Standing[] = [];
-  private openness = 0; // 0 folded flat, 1 standing
+  private halves: { group: THREE.Group; floor: THREE.MeshLambertMaterial }[] = [];
+  private leaf = new THREE.Group();
+  private leafFront: THREE.MeshLambertMaterial;
+  private leafBack: THREE.MeshLambertMaterial;
+  private current: Shown | null = null;
   private frame = 0;
   private resizeObserver: ResizeObserver;
   private disposed = false;
-  private textures: THREE.Texture[] = [];
   private queue: Promise<void> = Promise.resolve();
-  private shown = false;
 
   constructor(private container: HTMLElement, coverColor: string) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -128,60 +116,60 @@ export class PopupBook {
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     const s = sun.shadow.camera as THREE.OrthographicCamera;
-    s.left = -7; s.right = 7; s.top = 8; s.bottom = -4; s.near = 1; s.far = 30;
+    s.left = -7; s.right = 7; s.top = 9; s.bottom = -5; s.near = 1; s.far = 30;
     sun.shadow.bias = -0.0005;
     this.scene.add(sun);
 
     const cover = new THREE.MeshLambertMaterial({ color: coverColor });
     const pageBlock = new THREE.MeshLambertMaterial({ color: 0xf3ead8 });
-
-    // Two halves, each tilted a little about the spine: the cover board, the block of pages, the top page.
+    // The two halves of the book: cover board, block of pages, top page. They lie flat except when the book opens.
     for (const side of [-1, 1] as const) {
       const group = new THREE.Group();
-      group.rotation.z = side * TILT;
       const board = new THREE.Mesh(new THREE.BoxGeometry(PAGE_W + 0.25, 0.08, PAGE_D + 0.4), cover);
       board.position.set(side * (PAGE_W + 0.25) / 2, -0.2, PAGE_D / 2);
-      const block = new THREE.Mesh(new THREE.BoxGeometry(PAGE_W, 0.16, PAGE_D), pageBlock);
-      block.position.set(side * PAGE_W / 2, -0.09, PAGE_D / 2);
+      const block = new THREE.Mesh(new THREE.BoxGeometry(PAGE_W, 0.155, PAGE_D), pageBlock);
+      block.position.set(side * PAGE_W / 2, -0.0825, PAGE_D / 2);
       const floor = new THREE.MeshLambertMaterial({ color: 0xffffff });
       const top = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W, PAGE_D), floor);
       top.rotation.x = -Math.PI / 2;
-      top.position.set(side * PAGE_W / 2, 0, PAGE_D / 2);
+      top.position.set(side * PAGE_W / 2, -0.004, PAGE_D / 2);
       for (const m of [board, block, top]) m.receiveShadow = true;
       board.castShadow = true;
       group.add(board, block, top);
       this.scene.add(group);
-      this.pages.push({ group, floor });
+      this.halves.push({ group, floor });
     }
 
-    // The sheet that sweeps across when a page is turned.
-    const sheetGeometry = new THREE.PlaneGeometry(PAGE_W, PAGE_D);
-    sheetGeometry.rotateX(-Math.PI / 2);
-    sheetGeometry.translate(PAGE_W / 2, 0.02, PAGE_D / 2);
-    const sheet = new THREE.Mesh(sheetGeometry, new THREE.MeshLambertMaterial({ color: 0xfbf5e9, side: THREE.DoubleSide }));
-    sheet.castShadow = true;
-    this.turning = new THREE.Group();
-    this.turning.add(sheet);
-    this.turning.visible = false;
-
-    this.scene.add(this.piecesRoot, this.turning);
+    // The leaf that swings across when a page is turned: two printed sides back to back.
+    const leafGeometry = new THREE.PlaneGeometry(PAGE_W, PAGE_D);
+    leafGeometry.rotateX(-Math.PI / 2);
+    leafGeometry.translate(PAGE_W / 2, 0, PAGE_D / 2);
+    this.leafFront = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.FrontSide });
+    this.leafBack = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.BackSide });
+    for (const mat of [this.leafFront, this.leafBack]) {
+      const mesh = new THREE.Mesh(leafGeometry, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.leaf.add(mesh);
+    }
+    this.leaf.visible = false;
+    this.scene.add(this.leaf);
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.resize();
   }
 
-  /** Fits the spread in view, top to bottom; its outer edges may be cut off at the sides. */
+  /** Fits the spread top to bottom; its outer edges may run off the sides so the book can be shown large. */
   private resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    const target = new THREE.Vector3(0, WALL_H * 0.42, PAGE_D * 0.45);
+    const target = new THREE.Vector3(0, WALL_H * 0.4, PAGE_D * 0.5);
     const dir = new THREE.Vector3(0, 0.7, 1).normalize();
     const vfov = THREE.MathUtils.degToRad(this.camera.fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);
-    // The outer edges of the pages may run off the sides, so the book can be shown larger.
     const byWidth = (PAGE_W * 0.8) / Math.tan(hfov / 2);
     const byHeight = (WALL_H * 0.5 + PAGE_D * 0.45 + 0.15) / Math.tan(vfov / 2);
     const distance = Math.max(byWidth, byHeight) + PAGE_D * 0.4;
@@ -193,14 +181,6 @@ export class PopupBook {
 
   private render() {
     if (!this.disposed) this.renderer.render(this.scene, this.camera);
-  }
-
-  /** Sets every piece's angle from how far the spread has risen. */
-  private apply() {
-    for (const s of this.standing) {
-      const t = clamp01((this.openness - s.delay * 0.4) / 0.6);
-      s.pivot.rotation.x = s.closed * (1 - easeOutBack(t));
-    }
   }
 
   /** Runs `step(t)` with t from 0 to 1 over `ms`, drawing each frame. */
@@ -224,69 +204,46 @@ export class PopupBook {
     const t = new THREE.CanvasTexture(canvas);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    this.textures.push(t);
     return t;
   }
 
-  private clearPieces() {
-    for (const s of this.standing) {
-      s.pivot.traverse((o) => {
-        if (o instanceof THREE.Mesh) {
-          o.geometry.dispose();
-          (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
-          o.customDepthMaterial?.dispose();
-        }
-      });
-      s.pivot.parent?.remove(s.pivot);
-    }
-    this.standing = [];
-    for (const t of this.textures) t.dispose();
-    this.textures = [];
+  private async build(page: Page, hero: HTMLCanvasElement): Promise<Shown> {
+    const [bg, ...arts] = await Promise.all([
+      backgroundArt(page.background),
+      ...page.pieces.map((p) => (p.art === "hero" ? Promise.resolve(hero) : pieceArt(p.art))),
+    ]);
+    const pieces: PieceSpec[] = page.pieces
+      .map((p, i) => ({
+        canvas: p.flip ? mirrored(arts[i]) : arts[i],
+        x: p.x * X_SCALE,
+        z: Z_BASE + p.z * Z_SCALE,
+        h: p.h * H_SCALE,
+      }))
+      .sort((a, b) => a.z - b.z);
+    const spread = new Spread((c) => this.texture(c), wallCanvas(bg), pieces, maskOf);
+    this.scene.add(spread.group);
+    return { spread, paper: this.texture(paperCanvas(floorColor(page.background))) };
   }
 
-  /** A paper card standing on its bottom edge, its picture facing the reader and plain paper behind. */
-  private card(canvas: HTMLCanvasElement, w: number, h: number): THREE.Group {
-    const geometry = new THREE.PlaneGeometry(w, h);
-    const map = this.texture(canvas);
-    const alphaMap = this.texture(maskOf(canvas));
-    const front = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, side: THREE.FrontSide }));
-    const back = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: 0xf4ede0, alphaMap, alphaTest: 0.5, side: THREE.BackSide }));
-    const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5 });
-    const group = new THREE.Group();
-    for (const m of [front, back]) {
-      m.position.y = h / 2;
-      m.castShadow = true;
-      m.receiveShadow = true;
-      m.customDepthMaterial = depth;
-      group.add(m);
-    }
-    return group;
+  private setFloor(side: -1 | 1, paper: THREE.Texture) {
+    const m = this.halves[side < 0 ? 0 : 1].floor;
+    m.map = paper;
+    m.needsUpdate = true;
   }
 
-  /** A background wall standing along the far edge of one page. It folds forward onto its page. */
-  private wall(art: HTMLCanvasElement, side: -1 | 1): Standing {
-    const pivot = this.card(art, PAGE_W, WALL_H);
-    pivot.position.set(side * PAGE_W / 2, 0.005, 0.02);
-    this.pages[side < 0 ? 0 : 1].group.add(pivot);
-    return { pivot, delay: 0, closed: Math.PI / 2 };
+  private setLeaf(front: THREE.Texture, back: THREE.Texture) {
+    this.leafFront.map = front;
+    this.leafBack.map = back;
+    this.leafFront.needsUpdate = this.leafBack.needsUpdate = true;
   }
 
-  /** A piece standing on the spread. It folds backward, toward the wall. */
-  private piece(piece: Piece, art: HTMLCanvasElement, index: number): Standing {
-    const canvas = piece.flip ? mirrored(art) : art;
-    const h = piece.h * H_SCALE;
-    const w = h * (canvas.width / canvas.height);
-    const pivot = this.card(canvas, w, h);
-    const x = piece.x * X_SCALE;
-    const z = 0.35 + piece.z * Z_SCALE;
-    // Stand on the tilted page under the piece's middle; a little higher for each piece so flat ones do not flicker.
-    pivot.position.set(x, Math.abs(x) * Math.tan(TILT) + 0.012 + index * 0.004, z);
-    this.piecesRoot.add(pivot);
-    return { pivot, delay: 0.15 + 0.85 * clamp01(piece.z / 6), closed: -Math.PI / 2 };
+  private drop(shown: Shown) {
+    shown.spread.dispose();
+    shown.paper.dispose();
   }
 
   /**
-   * Shows a page. `direction` 1 turns forward (the right page sweeps to the left), -1 back, 0 just opens.
+   * Shows a page. `direction` 1 turns forward (a leaf swings from right to left), -1 back, 0 opens the book.
    */
   show(page: Page, hero: HTMLCanvasElement, direction: -1 | 0 | 1 = 0): Promise<void> {
     this.queue = this.queue.then(() => this.showNow(page, hero, direction)).catch((e) => console.error(e));
@@ -294,47 +251,58 @@ export class PopupBook {
   }
 
   private async showNow(page: Page, hero: HTMLCanvasElement, direction: -1 | 0 | 1) {
-    const arts = Promise.all([
-      backgroundArt(page.background),
-      ...page.pieces.map((p) => (p.art === "hero" ? Promise.resolve(hero) : pieceArt(p.art))),
-    ]);
-    if (this.shown) {
-      const from = this.openness;
-      await this.tween(FOLD_MS * from, (t) => { this.openness = from * (1 - easeInCubic(t)); this.apply(); });
-      if (direction !== 0) {
-        this.turning.visible = true;
-        await this.tween(TURN_MS, (t) => {
-          const e = easeInOut(t);
-          // Forward: from lying on the right page over to the left; back: the other way.
-          const sweep = TILT + e * (Math.PI - 2 * TILT);
-          this.turning.rotation.z = direction > 0 ? sweep : Math.PI - sweep;
-          this.turning.position.y = Math.sin(e * Math.PI) * 0.05;
-        });
-        this.turning.visible = false;
-      }
+    const next = await this.build(page, hero);
+    if (this.disposed) return this.drop(next);
+    const before = this.current;
+
+    if (!before || direction === 0) {
+      // The book opens: both halves swing down from closed to flat, carrying the spread with them.
+      if (before) this.drop(before);
+      this.setFloor(-1, next.paper);
+      this.setFloor(1, next.paper);
+      await this.tween(OPEN_MS, (t) => {
+        const a = (1 - easeOut(t)) * (Math.PI / 2 - 0.02);
+        this.halves[0].group.rotation.z = -a;
+        this.halves[1].group.rotation.z = a;
+        next.spread.update({ uL: leftAt(a), uR: rightAt(a) });
+      });
+      this.current = next;
+      return;
     }
-    const [bg, ...pieceCanvases] = await arts;
-    if (this.disposed) return;
-    this.clearPieces();
-    const paper = paperCanvas(floorColor(page.background));
-    for (const p of this.pages) {
-      p.floor.map = this.texture(paper);
-      p.floor.needsUpdate = true;
-    }
-    const walls = [this.wall(wallHalf(bg, "left"), -1), this.wall(wallHalf(bg, "right"), 1)];
-    const order = page.pieces.map((p, i) => ({ p, c: pieceCanvases[i] })).sort((a, b) => a.p.z - b.p.z);
-    this.standing = [...walls, ...order.map(({ p, c }, i) => this.piece(p, c, i))];
-    this.openness = 0;
-    this.apply();
-    this.shown = true;
-    await this.tween(RISE_MS, (t) => { this.openness = t; this.apply(); });
+
+    // A turn. `closing` is the spread on the leaf's front (its right page), `opening` the one on its back.
+    const forward = direction > 0;
+    const closing = forward ? before : next; // spread between the fixed left page and the leaf's front
+    const opening = forward ? next : before; // spread between the leaf's back and the fixed right page
+    this.setLeaf(closing.paper, opening.paper);
+    this.setFloor(-1, closing.paper);
+    this.setFloor(1, opening.paper);
+    this.leaf.visible = true;
+    const fixedL = flat.uL, fixedR = flat.uR;
+    const pose = (psi: number) => {
+      this.leaf.rotation.z = psi;
+      const u = leafAt(psi);
+      const a: Pages = { uL: fixedL, uR: u };
+      const b: Pages = { uL: u, uR: fixedR };
+      closing.spread.update(a);
+      opening.spread.update(b);
+    };
+    pose(forward ? 0 : Math.PI);
+    await this.tween(TURN_MS, (t) => pose((forward ? easeInOut(t) : 1 - easeInOut(t)) * Math.PI));
+    this.leaf.visible = false;
+    this.setFloor(-1, next.paper);
+    this.setFloor(1, next.paper);
+    next.spread.update(flat);
+    this.drop(before);
+    this.current = next;
+    this.render();
   }
 
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
-    this.clearPieces();
+    if (this.current) this.drop(this.current);
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

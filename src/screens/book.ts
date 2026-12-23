@@ -81,14 +81,19 @@ export async function bookScreen(storyId: string): Promise<Screen> {
 
   const sentenceEls = () => [...textEl.querySelectorAll<HTMLElement>(".sentence")];
 
+  // Phrases (文節) are kept whole on a line, with two half-width spaces between them, so a line only breaks between
+  // phrases and never inside a word. A phrase also ends after a comma.
+  const phrases = (sentence: string) =>
+    sentence
+      .replace(/、(?=\S)/g, "、 ")
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((ph) => `<span class="phrase">${ph.split(NAME).map(escape).join(`<span class="hero-name-inline">${escape(character.name)}</span>`)}</span>`)
+      .join("  ");
+
   const renderText = () => {
     const page = story.pages[index];
-    textEl.innerHTML = page.text
-      .map((s) => {
-        const parts = s.split(NAME).map(escape);
-        return `<span class="sentence">${parts.join(`<span class="hero-name-inline">${escape(character.name)}</span>`)}</span>`;
-      })
-      .join("");
+    textEl.innerHTML = page.text.map((s) => `<span class="sentence">${phrases(s)}</span>`).join("\u200b");
     countEl.textContent = `${index + 1} / ${story.pages.length}`;
     prev.disabled = index === 0;
   };
