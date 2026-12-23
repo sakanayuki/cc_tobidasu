@@ -166,12 +166,14 @@ export class PopupBook {
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    const target = new THREE.Vector3(0, WALL_H * 0.4, PAGE_D * 0.5);
-    const dir = new THREE.Vector3(0, 0.7, 1).normalize();
+    // A low view (about 18° above the pages), so the standing paper shows more than the page surface.
+    const elevation = 0.32;
+    const target = new THREE.Vector3(0, WALL_H * 0.45, PAGE_D * 0.5);
+    const dir = new THREE.Vector3(0, elevation, 1).normalize();
     const vfov = THREE.MathUtils.degToRad(this.camera.fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);
     const byWidth = (PAGE_W * 0.8) / Math.tan(hfov / 2);
-    const byHeight = (WALL_H * 0.5 + PAGE_D * 0.45 + 0.15) / Math.tan(vfov / 2);
+    const byHeight = (WALL_H * 0.62 + PAGE_D * 0.45 * elevation + 0.15) / Math.tan(vfov / 2);
     const distance = Math.max(byWidth, byHeight) + PAGE_D * 0.4;
     this.camera.position.copy(target).addScaledVector(dir, distance);
     this.camera.lookAt(target);
