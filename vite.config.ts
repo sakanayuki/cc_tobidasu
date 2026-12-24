@@ -33,7 +33,7 @@ export default defineConfig({
       workbox: {
         // The app shell and the speech runtimes are kept for offline use. The model files are not precached:
         // chibi-runtime keeps them in Cache Storage itself the first time they are read.
-        globPatterns: ["**/*.{js,css,html,png,svg,wasm,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,png,svg,webp,wasm,webmanifest}"],
         globIgnores: ["models/**"],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: "index.html",

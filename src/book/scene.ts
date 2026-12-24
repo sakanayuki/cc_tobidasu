@@ -3,7 +3,7 @@
 // spine alone. Turning a page swings one leaf across, so the spread being left closes, its pieces folding flat
 // between the pages, while the next spread opens and its pieces rise, both at the pace of the leaf.
 import * as THREE from "three";
-import { backgroundArt, pieceArt } from "../art";
+import { backgroundArt, pieceArt, tabFraction, type Art } from "../art";
 import { floorColor } from "../art/placeholder";
 import type { Page } from "../stories/types";
 import { PAGE_D, PAGE_W, Spread, WALL_H, WALL_W, WALL_Z, flat, type Pages, type PieceSpec } from "./popup";
@@ -15,7 +15,9 @@ const TURN_MS = 1500;
 const X_SCALE = (PAGE_W * 2 - 1.4) / 8;
 const Z_BASE = WALL_Z + 0.35;
 const Z_SCALE = (PAGE_D - Z_BASE - 0.35) / 6;
-const H_SCALE = 0.78;
+const H_SCALE = 0.72;
+/** The tallest a real background may stand; a taller picture keeps its lower part. */
+const WALL_MAX = 4.4;
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -46,6 +48,23 @@ function maskOf(canvas: HTMLCanvasElement): HTMLCanvasElement {
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, out.width, out.height);
   return out;
+}
+
+/**
+ * The wall's picture and height. Real art keeps its own outline: it spans the wall's width and stands as tall as its
+ * shape makes it. The placeholder is cut to the wall's full shape.
+ */
+function wallOf(art: Art): { canvas: HTMLCanvasElement; height: number } {
+  if (!art.real) return { canvas: wallCanvas(art.canvas), height: WALL_H };
+  const bg = art.canvas;
+  const height = WALL_W * (bg.height / bg.width);
+  if (height <= WALL_MAX) return { canvas: bg, height };
+  const keep = Math.round(bg.width * (WALL_MAX / WALL_W));
+  const out = document.createElement("canvas");
+  out.width = bg.width;
+  out.height = keep;
+  out.getContext("2d")!.drawImage(bg, 0, bg.height - keep, bg.width, keep, 0, 0, bg.width, keep);
+  return { canvas: out, height: WALL_MAX };
 }
 
 /** The background cut to the wall's shape (about 2.3:1 for both halves together), keeping its lower part. */
@@ -168,12 +187,12 @@ export class PopupBook {
     this.camera.aspect = w / h;
     // A low view (about 18° above the pages), so the standing paper shows more than the page surface.
     const elevation = 0.32;
-    const target = new THREE.Vector3(0, WALL_H * 0.45, PAGE_D * 0.5);
+    const target = new THREE.Vector3(0, WALL_H * 0.38, PAGE_D * 0.55);
     const dir = new THREE.Vector3(0, elevation, 1).normalize();
     const vfov = THREE.MathUtils.degToRad(this.camera.fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);
-    const byWidth = (PAGE_W * 0.8) / Math.tan(hfov / 2);
-    const byHeight = (WALL_H * 0.62 + PAGE_D * 0.45 * elevation + 0.15) / Math.tan(vfov / 2);
+    const byWidth = (PAGE_W * 0.68) / Math.tan(hfov / 2);
+    const byHeight = (WALL_H * 0.55 + PAGE_D * 0.45 * elevation + 0.15) / Math.tan(vfov / 2);
     const distance = Math.max(byWidth, byHeight) + PAGE_D * 0.4;
     this.camera.position.copy(target).addScaledVector(dir, distance);
     this.camera.lookAt(target);
@@ -212,17 +231,20 @@ export class PopupBook {
   private async build(page: Page, hero: HTMLCanvasElement): Promise<Shown> {
     const [bg, ...arts] = await Promise.all([
       backgroundArt(page.background),
-      ...page.pieces.map((p) => (p.art === "hero" ? Promise.resolve(hero) : pieceArt(p.art))),
+      ...page.pieces.map((p) => (p.art === "hero" ? Promise.resolve({ canvas: hero, real: false }) : pieceArt(p.art))),
     ]);
     const pieces: PieceSpec[] = page.pieces
       .map((p, i) => ({
-        canvas: p.flip ? mirrored(arts[i]) : arts[i],
+        canvas: p.flip ? mirrored(arts[i].canvas) : arts[i].canvas,
         x: p.x * X_SCALE,
         z: Z_BASE + p.z * Z_SCALE,
         h: p.h * H_SCALE,
+        // The white base of a real piece is its glue tab, folded flat on the page.
+        tab: arts[i].real ? tabFraction(arts[i].canvas) : 0,
       }))
       .sort((a, b) => a.z - b.z);
-    const spread = new Spread((c) => this.texture(c), wallCanvas(bg), pieces, maskOf);
+    const wall = wallOf(bg);
+    const spread = new Spread((c) => this.texture(c), wall.canvas, wall.height, pieces, maskOf);
     this.scene.add(spread.group);
     return { spread, paper: this.texture(paperCanvas(floorColor(page.background))) };
   }

@@ -12,15 +12,22 @@ export class FlatBook {
   }
 
   async show(page: Page, hero: HTMLCanvasElement, _direction: -1 | 0 | 1 = 0): Promise<void> {
-    const [bg, ...arts] = await Promise.all([
+    const [bgArt, ...pieceArts] = await Promise.all([
       backgroundArt(page.background),
-      ...page.pieces.map((p) => (p.art === "hero" ? Promise.resolve(hero) : pieceArt(p.art))),
+      ...page.pieces.map((p) => (p.art === "hero" ? Promise.resolve({ canvas: hero, real: false }) : pieceArt(p.art))),
     ]);
+    const bg = bgArt.canvas;
+    const arts = pieceArts.map((a) => a.canvas);
     const W = 1200, H = 900;
     this.canvas.width = W;
     this.canvas.height = H;
     const ctx = this.canvas.getContext("2d")!;
-    ctx.drawImage(bg, 0, 0, W, H);
+    ctx.fillStyle = "#cfe3f2";
+    ctx.fillRect(0, 0, W, H);
+    const bh = Math.min(H * 0.75, W * (bg.height / bg.width));
+    ctx.drawImage(bg, (W - bh * (bg.width / bg.height)) / 2, H * 0.75 - bh, bh * (bg.width / bg.height), bh);
+    ctx.fillStyle = "#e9e2cf";
+    ctx.fillRect(0, H * 0.75, W, H * 0.25);
     const order = page.pieces.map((p, i) => ({ p, a: arts[i] })).sort((a, b) => a.p.z - b.p.z);
     for (const { p, a } of order) {
       const scale = 0.7 + (p.z / 6) * 0.5;

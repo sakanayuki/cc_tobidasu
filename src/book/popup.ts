@@ -66,11 +66,15 @@ class Sheet {
   readonly front: THREE.Mesh;
   readonly back: THREE.Mesh;
 
-  constructor(parent: THREE.Object3D, map: THREE.Texture | null, alphaMap: THREE.Texture | null, u0 = 0, u1 = 1, paper = 0xf4ede0) {
+  constructor(parent: THREE.Object3D, map: THREE.Texture | null, alphaMap: THREE.Texture | null, u0 = 0, u1 = 1, paper = 0xf4ede0,
+              v0 = 0, v1 = 1) {
     const geometry = new THREE.PlaneGeometry(1, 1);
     geometry.translate(0.5, 0.5, 0);
     const uv = geometry.getAttribute("uv") as THREE.BufferAttribute;
-    for (let i = 0; i < uv.count; i++) uv.setX(i, u0 + uv.getX(i) * (u1 - u0));
+    for (let i = 0; i < uv.count; i++) {
+      uv.setX(i, u0 + uv.getX(i) * (u1 - u0));
+      uv.setY(i, v0 + uv.getY(i) * (v1 - v0));
+    }
     uv.needsUpdate = true;
     const alphaTest = map || alphaMap ? 0.5 : 0;
     this.front = new THREE.Mesh(geometry, map
@@ -110,51 +114,78 @@ class Sheet {
 
 interface Part { update(p: Pages): void; dispose(): void; set visible(v: boolean) }
 
-/** A V-fold standing on the spine at depth `z`, its picture centered at `x` (its crease falls where x = 0). */
+/**
+ * A V-fold standing on the spine at depth `z`, its picture centered at `x` (its crease falls where x = 0). `tab` is the
+ * share of the picture's height at the bottom that is a glue tab: it lies flat on the pages behind the fold.
+ */
 export class VFold implements Part {
   private left: Sheet | null;
   private right: Sheet | null;
+  private tabLeft: Sheet | null = null;
+  private tabRight: Sheet | null = null;
   private wl: number;
   private wr: number;
+  private stand: number;
+  private tabDepth: number;
 
-  constructor(parent: THREE.Object3D, map: THREE.Texture, alphaMap: THREE.Texture | null, w: number, private h: number,
-              x: number, private z: number, private alpha: number, private lift = 0) {
+  constructor(parent: THREE.Object3D, map: THREE.Texture, alphaMap: THREE.Texture | null, w: number, h: number,
+              x: number, private z: number, private alpha: number, private lift = 0, tab = 0) {
     this.wl = THREE.MathUtils.clamp(w / 2 - x, 0, w);
     this.wr = w - this.wl;
+    this.stand = h * (1 - tab);
+    this.tabDepth = h * tab;
     const split = this.wl / w;
-    this.left = this.wl > 0.01 ? new Sheet(parent, map, alphaMap, 0, split) : null;
-    this.right = this.wr > 0.01 ? new Sheet(parent, map, alphaMap, split, 1) : null;
+    this.left = this.wl > 0.01 ? new Sheet(parent, map, alphaMap, 0, split, undefined, tab, 1) : null;
+    this.right = this.wr > 0.01 ? new Sheet(parent, map, alphaMap, split, 1, undefined, tab, 1) : null;
+    if (tab > 0) {
+      // The tab's picture runs from the fold (v = tab) down to its edge (v = 0), lying away from the fold.
+      if (this.left) this.tabLeft = new Sheet(parent, map, alphaMap, 0, split, undefined, tab, 0);
+      if (this.right) this.tabRight = new Sheet(parent, map, alphaMap, split, 1, undefined, tab, 0);
+    }
   }
 
   update(p: Pages) {
     const { gL, gR, crease } = vfold(p, this.alpha);
     const foot = new THREE.Vector3(0, this.lift, this.z);
-    const up = crease.clone().multiplyScalar(this.h);
+    const up = crease.clone().multiplyScalar(this.stand);
     // Left half: from its outer edge in to the crease; right half: from the crease out.
     this.left?.place(foot.clone().addScaledVector(gL, this.wl), gL.clone().multiplyScalar(-this.wl), up);
     this.right?.place(foot, gR.clone().multiplyScalar(this.wr), up);
+    if (this.tabLeft || this.tabRight) {
+      const back = (u: THREE.Vector3) =>
+        u.clone().multiplyScalar(Math.cos(this.alpha)).addScaledVector(EZ, -Math.sin(this.alpha)).multiplyScalar(this.tabDepth);
+      const nL = pageNormal(p, -1).multiplyScalar(0.002), nR = pageNormal(p, 1).multiplyScalar(0.002);
+      this.tabLeft?.place(foot.clone().addScaledVector(gL, this.wl).add(nL), gL.clone().multiplyScalar(-this.wl), back(p.uL));
+      this.tabRight?.place(foot.clone().add(nR), gR.clone().multiplyScalar(this.wr), back(p.uR));
+    }
   }
 
   set visible(v: boolean) {
-    if (this.left) this.left.visible = v;
-    if (this.right) this.right.visible = v;
+    for (const sh of [this.left, this.right, this.tabLeft, this.tabRight]) if (sh) sh.visible = v;
   }
 
-  dispose() { this.left?.dispose(); this.right?.dispose(); }
+  dispose() { for (const sh of [this.left, this.right, this.tabLeft, this.tabRight]) sh?.dispose(); }
 }
 
 /** A piece on one page held parallel to that page's half of the wall by a strip: a parallel fold. */
 export class ParallelFold implements Part {
   private card: Sheet;
   private strip: Sheet;
+  private tab: Sheet | null = null;
+  private stand: number;
+  private tabDepth: number;
 
   /**
-   * `s`: where along the wall's glue line the piece's middle is; `d`: how far in front of the wall its foot is glued.
+   * `s`: where along the wall's glue line the piece's middle is; `d`: how far in front of the wall its foot is glued;
+   * `tab`: the share of the picture's height that is a glue tab, folded flat on the page behind the foot.
    */
   constructor(parent: THREE.Object3D, map: THREE.Texture, alphaMap: THREE.Texture, private side: -1 | 1,
-              private w: number, private h: number, private s: number, private d: number, private lift: number) {
-    this.card = new Sheet(parent, map, alphaMap);
+              private w: number, h: number, private s: number, private d: number, private lift: number, tab = 0) {
+    this.stand = h * (1 - tab);
+    this.tabDepth = Math.min(h * tab, d * 0.9);
+    this.card = new Sheet(parent, map, alphaMap, 0, 1, undefined, tab, 1);
     this.strip = new Sheet(parent, null, null);
+    if (tab > 0) this.tab = new Sheet(parent, map, alphaMap, 0, 1, undefined, tab, 0);
   }
 
   update(p: Pages) {
@@ -167,20 +198,22 @@ export class ParallelFold implements Part {
     const foot = new THREE.Vector3(0, 0, WALL_Z).addScaledVector(g, this.s).addScaledVector(m, this.d).addScaledVector(n, this.lift);
     // The picture reads left to right for the reader on either page.
     const across = this.side < 0 ? g.clone().negate() : g.clone();
-    this.card.place(foot.clone().addScaledVector(across, -this.w / 2), across.clone().multiplyScalar(this.w), crease.clone().multiplyScalar(this.h));
+    const left = foot.clone().addScaledVector(across, -this.w / 2);
+    this.card.place(left, across.clone().multiplyScalar(this.w), crease.clone().multiplyScalar(this.stand));
+    this.tab?.place(left.clone().addScaledVector(n, -this.lift * 0.5), across.clone().multiplyScalar(this.w), m.clone().multiplyScalar(-this.tabDepth));
     // The strip, from the back of the piece at 55% of its height back to the wall: hidden behind the piece.
     const sw = Math.min(this.w * 0.45, 1.0);
-    const k = this.h * 0.55;
+    const k = this.stand * 0.55;
     const start = foot.clone().addScaledVector(crease, k).addScaledVector(across, -sw / 2).addScaledVector(n, -0.003);
     this.strip.place(start, across.clone().multiplyScalar(sw), m.clone().multiplyScalar(-this.d));
   }
 
-  set visible(v: boolean) { this.card.visible = v; this.strip.visible = v; }
+  set visible(v: boolean) { this.card.visible = v; this.strip.visible = v; if (this.tab) this.tab.visible = v; }
 
-  dispose() { this.card.dispose(); this.strip.dispose(); }
+  dispose() { this.card.dispose(); this.strip.dispose(); this.tab?.dispose(); }
 }
 
-export interface PieceSpec { canvas: HTMLCanvasElement; x: number; z: number; h: number }
+export interface PieceSpec { canvas: HTMLCanvasElement; x: number; z: number; h: number; tab: number }
 
 /** All the paper standing on one spread: the wall and the pieces. */
 export class Spread {
@@ -188,8 +221,8 @@ export class Spread {
   private textures: THREE.Texture[] = [];
   readonly group = new THREE.Group();
 
-  constructor(private makeTexture: (c: HTMLCanvasElement) => THREE.Texture, wall: HTMLCanvasElement, pieces: PieceSpec[],
-              mask: (c: HTMLCanvasElement) => HTMLCanvasElement) {
+  constructor(private makeTexture: (c: HTMLCanvasElement) => THREE.Texture, wall: HTMLCanvasElement, wallHeight: number,
+              pieces: PieceSpec[], mask: (c: HTMLCanvasElement) => HTMLCanvasElement) {
     const tex = (c: HTMLCanvasElement) => {
       const t = this.makeTexture(c);
       this.textures.push(t);
@@ -197,7 +230,7 @@ export class Spread {
     };
     // The wall: both halves from one picture, the left half of the picture on the left page.
     const wallMap = tex(wall);
-    this.parts.push(new VFold(this.group, wallMap, null, WALL_HALF * 2, WALL_H, 0, WALL_Z, WALL_ALPHA));
+    this.parts.push(new VFold(this.group, wallMap, null, WALL_HALF * 2, wallHeight, 0, WALL_Z, WALL_ALPHA));
 
     pieces.forEach((piece, i) => {
       const w = piece.h * (piece.canvas.width / piece.canvas.height);
@@ -210,12 +243,12 @@ export class Spread {
       const sR = rel.x * sinA + rel.y * cosA, dR = -rel.x * cosA + rel.y * sinA;
       const sL = -rel.x * sinA + rel.y * cosA, dL = rel.x * cosA + rel.y * sinA;
       if (sR - w / 2 > 0.08 && dR > 0.2) {
-        this.parts.push(new ParallelFold(this.group, map, alphaMap, 1, w, piece.h, sR, dR, lift));
+        this.parts.push(new ParallelFold(this.group, map, alphaMap, 1, w, piece.h, sR, dR, lift, piece.tab));
       } else if (sL - w / 2 > 0.08 && dL > 0.2) {
-        this.parts.push(new ParallelFold(this.group, map, alphaMap, -1, w, piece.h, sL, dL, lift));
+        this.parts.push(new ParallelFold(this.group, map, alphaMap, -1, w, piece.h, sL, dL, lift, piece.tab));
       } else {
         // Across the spine: a V-fold of its own.
-        this.parts.push(new VFold(this.group, map, alphaMap, w, piece.h, piece.x, piece.z, GUTTER_ALPHA, lift));
+        this.parts.push(new VFold(this.group, map, alphaMap, w, piece.h, piece.x, piece.z, GUTTER_ALPHA, lift, piece.tab));
       }
     });
   }

@@ -10,10 +10,9 @@ export const hanasaka: Story = {
     {
       background: "village",
       pieces: [
-        { art: "house", x: 2.5, z: 0.9, h: 2.4 },
         { art: "hero", x: -1.5, z: 3.0, h: 2.4 },
-        { art: "obaasan", x: 0.6, z: 2.6, h: 2.1 },
-        { art: "shiro", x: 2.0, z: 3.8, h: 1.2, flip: true },
+        { art: "obaasan", x: 0.7, z: 2.6, h: 2.2 },
+        { art: "shiro", x: 2.2, z: 3.6, h: 1.4, flip: true },
       ],
       text: [
         "むかしむかし、ある むらに、やさしい {name}と おばあさんが すんでいました。",
@@ -23,10 +22,9 @@ export const hanasaka: Story = {
     {
       background: "field",
       pieces: [
-        { art: "tree", x: 2.9, z: 1.0, h: 3.0 },
         { art: "hero", x: -1.3, z: 3.0, h: 2.4 },
-        { art: "shiro", x: 0.8, z: 3.5, h: 1.2, flip: true },
-        { art: "coins", x: 0.2, z: 4.5, h: 0.8 },
+        { art: "shiro", x: 1.0, z: 3.4, h: 1.4, flip: true },
+        { art: "coins", x: 0.3, z: 4.5, h: 0.9 },
       ],
       text: [
         "あるひ、シロが はたけで「ここ ほれ、ワンワン」と なきました。",
@@ -36,10 +34,9 @@ export const hanasaka: Story = {
     {
       background: "village",
       pieces: [
-        { art: "house", x: -2.6, z: 0.9, h: 2.4 },
         { art: "hero", x: -2.4, z: 2.4, h: 2.2 },
-        { art: "shiro", x: -0.3, z: 3.5, h: 1.2 },
-        { art: "neighbor", x: 1.4, z: 3.0, h: 2.4, flip: true },
+        { art: "shiro", x: -0.3, z: 3.5, h: 1.4 },
+        { art: "neighbor", x: 1.6, z: 3.0, h: 2.4, flip: true },
       ],
       text: [
         "それを みていた となりの いじわるじいさんは、",
@@ -63,10 +60,9 @@ export const hanasaka: Story = {
     {
       background: "house-yard",
       pieces: [
-        { art: "bigtree", x: -2.5, z: 1.2, h: 3.6 },
-        { art: "hero", x: -0.2, z: 3.0, h: 2.4 },
-        { art: "usu", x: 1.7, z: 3.4, h: 1.2 },
-        { art: "coins", x: 1.4, z: 4.5, h: 0.7 },
+        { art: "hero", x: -0.6, z: 3.0, h: 2.4 },
+        { art: "usu", x: 1.6, z: 3.4, h: 1.4 },
+        { art: "coins", x: 1.3, z: 4.5, h: 0.8 },
       ],
       text: [
         "きは みるみる おおきく そだちました。",
@@ -77,7 +73,7 @@ export const hanasaka: Story = {
       background: "house-yard",
       pieces: [
         { art: "neighbor", x: -1.2, z: 3.0, h: 2.4 },
-        { art: "usu", x: 0.8, z: 3.4, h: 1.2 },
+        { art: "usu", x: 0.8, z: 3.4, h: 1.4 },
         { art: "fire", x: 2.4, z: 3.0, h: 1.4 },
         { art: "junk", x: -0.1, z: 4.4, h: 0.7 },
       ],
@@ -89,8 +85,10 @@ export const hanasaka: Story = {
     {
       background: "field-wind",
       pieces: [
-        { art: "sakura", x: 1.7, z: 1.6, h: 3.4 },
-        { art: "hero", x: -1.4, z: 3.0, h: 2.4 },
+        { art: "kareki", x: -2.6, z: 1.6, h: 2.8 },
+        { art: "sakura", x: 2.2, z: 1.6, h: 3.0 },
+        { art: "hero", x: -0.6, z: 3.0, h: 2.4 },
+        { art: "ash", x: 1.0, z: 3.9, h: 1.0 },
       ],
       text: [
         "{name}は のこった はいを もらって かえりました。",
@@ -100,9 +98,10 @@ export const hanasaka: Story = {
     {
       background: "village-sakura",
       pieces: [
-        { art: "sakura", x: -2.7, z: 1.3, h: 3.4 },
-        { art: "sakura", x: 2.7, z: 1.3, h: 3.4, flip: true },
-        { art: "hero", x: 0, z: 3.2, h: 2.4 },
+        { art: "sakura", x: -2.7, z: 1.3, h: 3.0 },
+        { art: "sakura", x: 2.7, z: 1.3, h: 3.0, flip: true },
+        { art: "villagers", x: 1.6, z: 2.6, h: 2.2 },
+        { art: "hero", x: -0.6, z: 3.2, h: 2.4 },
       ],
       text: [
         "「かれきに はなを さかせましょう！」",
@@ -112,10 +111,10 @@ export const hanasaka: Story = {
     {
       background: "road-sakura",
       pieces: [
-        { art: "sakura", x: -2.9, z: 1.2, h: 3.2 },
-        { art: "tono", x: 1.3, z: 2.5, h: 2.4, flip: true },
+        { art: "sakura", x: -2.9, z: 1.2, h: 2.9 },
+        { art: "tono-angry", x: 1.5, z: 2.4, h: 2.4, flip: true },
         { art: "hero", x: -1.3, z: 3.2, h: 2.4 },
-        { art: "neighbor", x: 3.0, z: 3.7, h: 2.0, flip: true },
+        { art: "neighbor-ash", x: 2.6, z: 3.8, h: 2.1 },
       ],
       text: [
         "とおりかかった とのさまは おおよろこび。{name}に たくさんの ごほうびを くださいました。",
@@ -125,10 +124,10 @@ export const hanasaka: Story = {
     {
       background: "village-sakura",
       pieces: [
-        { art: "sakura", x: -2.7, z: 1.2, h: 3.4 },
-        { art: "sakura", x: 2.7, z: 1.2, h: 3.4, flip: true },
+        { art: "sakura", x: -2.7, z: 1.2, h: 3.0 },
+        { art: "sakura", x: 2.7, z: 1.2, h: 3.0, flip: true },
         { art: "hero", x: -0.9, z: 3.0, h: 2.4 },
-        { art: "obaasan", x: 0.9, z: 3.0, h: 2.1, flip: true },
+        { art: "obaasan", x: 0.9, z: 3.0, h: 2.2, flip: true },
       ],
       text: [
         "{name}と おばあさんは、さくらの したで シロの ことを おもいだしながら、",
