@@ -1,6 +1,5 @@
 // Placeholder art, drawn with code so the whole book works before the real watercolor art exists. Each piece is a
-// simple shape in a soft watercolor-like style with its name on it; each background is a scene sketch. All of it is
-// marked as provisional ("かりのえ").
+// simple shape in a soft watercolor-like style; each background is a scene sketch.
 import type { Background } from "../stories/types";
 
 type Ctx = CanvasRenderingContext2D;
@@ -194,7 +193,7 @@ const ASPECT: Record<string, number> = {
 
 export const placeholderLabel = (id: string) => LABELS[id] ?? id;
 
-/** A piece's placeholder on a transparent canvas, with its name, before it is cut out. */
+/** A piece's placeholder on a transparent canvas, before it is cut out. */
 export function placeholderPiece(id: string): HTMLCanvasElement {
   const H = 512;
   const W = Math.round(H * (ASPECT[id] ?? 0.62));
@@ -203,18 +202,6 @@ export function placeholderPiece(id: string): HTMLCanvasElement {
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
   drawPiece(ctx, id, W, H);
-  // The name on a small paper tag at the bottom, so it is plain this is a stand-in.
-  const label = placeholderLabel(id);
-  ctx.font = "bold 34px 'Hiragino Maru Gothic ProN', 'M PLUS Rounded 1c', sans-serif";
-  const tw = Math.min(ctx.measureText(label).width + 28, W - 8);
-  ctx.fillStyle = "rgba(255,255,255,0.92)";
-  ctx.beginPath();
-  ctx.roundRect((W - tw) / 2, H - 58, tw, 48, 24);
-  ctx.fill();
-  ctx.fillStyle = "#5a4636";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(label, W / 2, H - 33, W - 30);
   return canvas;
 }
 
@@ -334,13 +321,6 @@ export function placeholderBackground(bg: Background): HTMLCanvasElement {
     ctx.fillStyle = Math.random() < 0.5 ? "#000" : "#fff";
     ctx.fillRect(Math.random() * W, Math.random() * H, 2, 2);
   }
-  ctx.restore();
-  // Provisional stamp.
-  ctx.save();
-  ctx.font = "bold 26px 'Hiragino Maru Gothic ProN', sans-serif";
-  ctx.fillStyle = "rgba(90,70,54,0.55)";
-  ctx.textAlign = "right";
-  ctx.fillText("かりのえ", W - 24, 44);
   ctx.restore();
   return canvas;
 }
