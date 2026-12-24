@@ -1,6 +1,6 @@
 import type { Story } from "./types";
 
-// 下書き: 昔話「桃太郎」をもとに、子ども向けにやさしく書いたもの。{name} が主人公の名前に置き換わる。
+// 昔話「桃太郎」をもとに、子ども向けにやさしく書いた文章（2026-12-24 確認済み）。{name} が主人公の名前に置き換わる。
 export const momotaro: Story = {
   id: "momotaro",
   title: "ももたろう",
