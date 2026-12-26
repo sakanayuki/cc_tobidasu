@@ -7,9 +7,11 @@ export const realArt = new Set<string>([
   // ももたろう
   "ojiisan", "obaasan", "momotaro", "dog", "monkey", "pheasant", "oni", "kibidango", "flag", "knife", "peach",
   "peach-open", "treasure", "bg-momotaro-house", "bg-oni-island",
+  "obaasan-knife", "kibidango-bag", "bg-river", "bg-house-inside", "bg-sea", "bg-road", "bg-momotaro-village",
   // はなさかじいさん
   "neighbor", "neighbor-ash", "shiro", "shiro-sleep", "tono", "tono-angry", "villagers", "kareki", "sakura", "usu",
   "ash", "coins", "bg-village", "bg-hanasaka-house", "bg-outskirts",
+  "tono-cry", "junk", "sapling", "fire", "bg-field", "bg-village-sakura", "bg-road-sakura",
 ]);
 
 export const ART_EXT = "webp";

@@ -52,18 +52,18 @@ function maskOf(canvas: HTMLCanvasElement): HTMLCanvasElement {
 
 /**
  * The wall's picture and height. Real art keeps its own outline: it spans the wall's width and stands as tall as its
- * shape makes it. The placeholder is cut to the wall's full shape.
+ * shape makes it. Art too tall for that is shrunk to the tallest wall and centered, with clear paper on both sides,
+ * so its whole shape (a roof, a mountain) still shows. The placeholder is cut to the wall's full shape.
  */
 function wallOf(art: Art): { canvas: HTMLCanvasElement; height: number } {
   if (!art.real) return { canvas: wallCanvas(art.canvas), height: WALL_H };
   const bg = art.canvas;
   const height = WALL_W * (bg.height / bg.width);
   if (height <= WALL_MAX) return { canvas: bg, height };
-  const keep = Math.round(bg.width * (WALL_MAX / WALL_W));
   const out = document.createElement("canvas");
-  out.width = bg.width;
-  out.height = keep;
-  out.getContext("2d")!.drawImage(bg, 0, bg.height - keep, bg.width, keep, 0, 0, bg.width, keep);
+  out.width = Math.round(bg.height * (WALL_W / WALL_MAX));
+  out.height = bg.height;
+  out.getContext("2d")!.drawImage(bg, Math.round((out.width - bg.width) / 2), 0);
   return { canvas: out, height: WALL_MAX };
 }
 

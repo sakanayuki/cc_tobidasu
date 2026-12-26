@@ -209,6 +209,7 @@ interface Palette { skyTop: string; skyBottom: string; floor: string }
 
 const PALETTES: Record<Background, Palette> = {
   "village": { skyTop: "#9fd0f0", skyBottom: "#f3f0dc", floor: "#cfe3a8" },
+  "village-momotaro": { skyTop: "#9fd0f0", skyBottom: "#f3f0dc", floor: "#cfe3a8" },
   "village-mountain": { skyTop: "#a9d6f2", skyBottom: "#f6f1dc", floor: "#cfe3a8" },
   "river": { skyTop: "#a9d6f2", skyBottom: "#eef5e0", floor: "#a8d4ea" },
   "house-inside": { skyTop: "#e8d4b0", skyBottom: "#f3e6cc", floor: "#e2c99a" },

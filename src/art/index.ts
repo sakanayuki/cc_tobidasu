@@ -10,16 +10,17 @@ export interface Art { canvas: HTMLCanvasElement; real: boolean }
 /** The real background each kind of scene uses, where there is one. */
 const BG_ART: Record<Background, string | null> = {
   "village-mountain": "bg-momotaro-house",
-  "house-inside": "bg-momotaro-house",
-  "river": null,
-  "road": "bg-outskirts",
-  "sea": "bg-oni-island",
+  "village-momotaro": "bg-momotaro-village",
+  "house-inside": "bg-house-inside",
+  "river": "bg-river",
+  "road": "bg-road",
+  "sea": "bg-sea",
   "oni-island": "bg-oni-island",
   "village": "bg-village",
-  "field": "bg-outskirts",
+  "field": "bg-field",
   "house-yard": "bg-hanasaka-house",
-  "village-sakura": "bg-village",
-  "road-sakura": "bg-outskirts",
+  "village-sakura": "bg-village-sakura",
+  "road-sakura": "bg-road-sakura",
   "field-wind": "bg-outskirts",
 };
 

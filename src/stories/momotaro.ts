@@ -32,8 +32,7 @@ export const momotaro: Story = {
       background: "house-inside",
       pieces: [
         { art: "ojiisan", x: -2.5, z: 1.8, h: 2.3 },
-        { art: "obaasan", x: 2.4, z: 1.8, h: 2.2 },
-        { art: "knife", x: 1.3, z: 3.6, h: 1.0 },
+        { art: "obaasan-knife", x: 2.2, z: 1.8, h: 2.2, flip: true },
         { art: "peach-open", x: -0.3, z: 2.8, h: 1.2 },
         { art: "hero", x: 0, z: 4.0, h: 1.9 },
       ],
@@ -43,7 +42,7 @@ export const momotaro: Story = {
       ],
     },
     {
-      background: "village",
+      background: "village-momotaro",
       pieces: [
         { art: "ojiisan", x: 0.9, z: 2.0, h: 2.2 },
         { art: "obaasan", x: 2.6, z: 2.4, h: 2.1 },
@@ -59,7 +58,7 @@ export const momotaro: Story = {
       background: "village-mountain",
       pieces: [
         { art: "obaasan", x: -2.2, z: 2.2, h: 2.2 },
-        { art: "kibidango", x: -0.4, z: 3.8, h: 1.0 },
+        { art: "kibidango-bag", x: -0.4, z: 3.8, h: 1.1 },
         { art: "flag", x: 2.7, z: 2.4, h: 1.9 },
         { art: "hero", x: 1.2, z: 3.2, h: 2.4 },
       ],

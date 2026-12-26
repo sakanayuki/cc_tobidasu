@@ -112,7 +112,7 @@ export const hanasaka: Story = {
       background: "road-sakura",
       pieces: [
         { art: "sakura", x: -2.9, z: 1.2, h: 2.9 },
-        { art: "tono-angry", x: 1.5, z: 2.4, h: 2.4, flip: true },
+        { art: "tono-cry", x: 1.5, z: 2.4, h: 2.4, flip: true },
         { art: "hero", x: -1.3, z: 3.2, h: 2.4 },
         { art: "neighbor-ash", x: 2.6, z: 3.8, h: 2.1 },
       ],

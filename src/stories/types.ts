@@ -3,7 +3,7 @@
 // swapped for the real watercolor art without touching the stories.
 
 export type Background =
-  | "village" | "village-mountain" | "river" | "house-inside" | "road" | "sea" | "oni-island"
+  | "village" | "village-momotaro" | "village-mountain" | "river" | "house-inside" | "road" | "sea" | "oni-island"
   | "field" | "house-yard" | "village-sakura" | "road-sakura" | "field-wind";
 
 export interface Piece {
